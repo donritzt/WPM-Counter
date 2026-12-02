@@ -57,6 +57,7 @@ test('gebruikt één versleepbaar venster en herstelt het bij een verdwenen sche
   vm.runInNewContext(source, {
     require(name) {
       if (name === 'electron') return electron;
+      if (name === './updates') return { createUpdates() { return {}; } };
       if (name === './server') return { startServer: async (options) => { serverOptions = options; return { shutdown() {} }; } };
       return require(name);
     },

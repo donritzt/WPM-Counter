@@ -3,6 +3,7 @@
 const { app, BrowserWindow, dialog, ipcMain, screen, shell } = require('electron');
 const path = require('node:path');
 const { startServer } = require('./server');
+const { createUpdates } = require('./updates');
 
 app.setPath('userData', path.join(app.getPath('appData'), 'wpm-overlay'));
 
@@ -198,7 +199,46 @@ ipcMain.handle('overlay:dock', (event, side) => {
   dockOverlay(side);
 });
 
+const UPDATE_CHECK_INTERVAL = 6 * 60 * 60 * 1000;
+let updates;
+
+async function handleUpdateState(state) {
+  const options = { type: 'info', title: 'WPM Counter', defaultId: 0, cancelId: 1, noLink: true };
+  try {
+    if (state.status === 'available') {
+      const { response } = await dialog.showMessageBox({
+        ...options,
+        message: `Nieuwe versie ${state.version} is beschikbaar.`,
+        detail: 'Wil je de update nu downloaden?',
+        buttons: ['Downloaden', 'Later'],
+      });
+      if (response === 0) await updates.download();
+    } else if (state.status === 'downloaded') {
+      const { response } = await dialog.showMessageBox({
+        ...options,
+        message: `Versie ${state.version} is klaar om te installeren.`,
+        detail: 'WPM Counter sluit kort en start automatisch opnieuw.',
+        buttons: ['Nu installeren', 'Later'],
+      });
+      if (response === 0) updates.install();
+    }
+  } catch (error) {
+    console.error('Updateactie mislukt:', error.message);
+  }
+}
+
+function startUpdates() {
+  const { autoUpdater } = require('electron-updater');
+  updates = createUpdates(autoUpdater, (state) => { void handleUpdateState(state); });
+  void updates.check();
+  setInterval(() => { void updates.check(); }, UPDATE_CHECK_INTERVAL).unref();
+}
+
+const hasInstanceLock = !app.isPackaged || app.requestSingleInstanceLock();
+if (!hasInstanceLock) app.quit();
+
 app.whenReady().then(async () => {
+  if (!hasInstanceLock) return;
   try {
     const server = await startServer({
       preferencesPath: path.join(app.getPath('userData'), 'display-preferences.json'),
@@ -213,6 +253,7 @@ app.whenReady().then(async () => {
     screen.on('display-added', syncDisplays);
     screen.on('display-removed', syncDisplays);
     screen.on('display-metrics-changed', syncDisplays);
+    if (app.isPackaged) startUpdates();
   } catch (error) {
     console.error('WPM kon niet starten:', error.message);
     dialog.showErrorBox('WPM kon niet starten', error.message);

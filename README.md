@@ -12,7 +12,13 @@ Een lichtgewicht, privacyvriendelijke typsnelheidsmeter voor Windows. Een transp
 - **Dashboard** met grafiek en tabel van het uurgemiddelde (laatste 24 uur).
 - **Privacy-first**: alleen tijdstempels in het werkgeheugen, nooit de toetsen zelf.
 
-## Installatie en starten
+## Downloaden en installeren
+
+- [Download de nieuwste Windows-installer](https://github.com/donritzt/WPM-Counter/releases/latest) (`WPM-Counter-Setup-<versie>-x64.exe`).
+- Open de installer en volg de stappen. Node.js is niet nodig. De installer is niet ondertekend, dus Windows of je browser kan een waarschuwing tonen.
+- De app controleert bij het opstarten (en daarna elke 6 uur) op updates. Is er een nieuwe versie, dan kies je zelf of je die downloadt en daarna installeert. WPM Counter sluit dan kort en start automatisch opnieuw.
+
+## Starten vanuit de broncode
 
 Vereist: Windows en Node.js 22.12 of nieuwer.
 
@@ -62,9 +68,23 @@ Node.js, `uiohook-napi` (globale toetsen en muis), `ws` (WebSockets), Electron (
 | --- | --- |
 | `server.js` | HTTP, WebSocket, meting en globale sneltoetsen |
 | `desktop.js`, `preload.js` | Electron-overlay en docking |
-| `launch.js`, `Start WPM.cmd` | Start en supervisie |
+| `launch.js`, `Start WPM.cmd` | Start en supervisie vanuit de broncode |
+| `updates.js` | Updatelogica (electron-updater, GitHub Releases) |
+| `electron-builder.config.cjs` | Windows-installer (NSIS) |
 | `public/` | Dashboard, overlay, stijlen en iconen |
 | `test/` | Tests |
+
+## Installer bouwen en releases
+
+`npm run dist:win` bouwt een 64-bit NSIS-installer in `dist/` (inclusief Electron; `dist/` staat in `.gitignore`). Updates komen uit GitHub Releases via `electron-updater`. Alleen code pushen verspreidt dus **geen** update.
+
+1. Test je wijzigingen en push ze naar `main`.
+2. Verhoog de versie: `npm version patch --no-git-tag-version` (of `minor`/`major`), commit en push `package.json` en `package-lock.json`.
+3. Bouw de installer met `npm run dist:win`.
+4. Maak op GitHub een release met tag `v<versie>` op die commit. Upload uit `dist/` de installer, `latest.yml` en het `.blockmap`-bestand, en publiceer als normale release (geen draft of prerelease).
+5. Oudere installaties vinden de nieuwe versie bij de volgende start.
+
+Gebruik voor publieke releases bij voorkeur een code-signing-certificaat (`WIN_CSC_LINK` en `WIN_CSC_KEY_PASSWORD`); zonder ondertekening kan SmartScreen waarschuwen. Deel nooit certificaten, wachtwoorden of tokens in de repository.
 
 ## Tests
 

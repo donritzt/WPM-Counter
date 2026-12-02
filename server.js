@@ -409,17 +409,19 @@ async function startServer({
       let reloadTimer;
       let frontendWatcher;
       try {
-        frontendWatcher = fs.watch(publicPath, (_event, filename) => {
-          if (filename && !['index.html', 'overlay.html', 'styles.css', 'app.js', 'wpm.svg'].includes(filename.toString())) return;
-          clearTimeout(reloadTimer);
-          reloadTimer = setTimeout(() => {
-            broadcastToSubscribers({ type: 'reload' });
-          }, 300);
-        });
-        frontendWatcher.on('error', (error) => {
-          console.error('Automatisch vernieuwen van de weergave is gestopt:', error.message);
-          broadcastToSubscribers({ type: 'reload-error', message: 'Automatisch vernieuwen is gestopt' });
-        });
+        if (!publicPath.includes('.asar')) {
+          frontendWatcher = fs.watch(publicPath, (_event, filename) => {
+            if (filename && !['index.html', 'overlay.html', 'styles.css', 'app.js', 'wpm.svg'].includes(filename.toString())) return;
+            clearTimeout(reloadTimer);
+            reloadTimer = setTimeout(() => {
+              broadcastToSubscribers({ type: 'reload' });
+            }, 300);
+          });
+          frontendWatcher.on('error', (error) => {
+            console.error('Automatisch vernieuwen van de weergave is gestopt:', error.message);
+            broadcastToSubscribers({ type: 'reload-error', message: 'Automatisch vernieuwen is gestopt' });
+          });
+        }
       } catch (error) {
         hook.stop();
         removeHookListeners();
@@ -434,7 +436,7 @@ async function startServer({
       resolve({ port: actualPort, shutdown: () => {
         clearInterval(interval);
         clearTimeout(reloadTimer);
-        frontendWatcher.close();
+        frontendWatcher?.close();
         hook.stop();
         removeHookListeners();
         for (const client of sockets.clients) client.terminate();
