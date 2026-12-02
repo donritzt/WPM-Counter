@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WPM Overlay</title>
+  <link rel="icon" type="image/svg+xml" href="/wpm.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body class="overlay-page">
+  <aside class="widget-wrap" aria-label="Typsnelheid">
+    <div class="widget-controls">
+      <button type="button" data-dock="left" aria-label="Widget naar linkerrand" title="Linkerrand">←</button>
+      <button id="pause" type="button" disabled aria-label="Meting pauzeren" title="Pauzeren">Ⅱ</button>
+      <button id="reset" type="button" disabled aria-label="Meting resetten" title="Resetten">↺</button>
+      <button id="settings-toggle" type="button" aria-label="Weergave instellen" aria-expanded="false" aria-controls="settings-panel" title="Weergave instellen">⚙</button>
+      <button type="button" data-dock="right" aria-label="Widget naar rechterrand" title="Rechterrand">→</button>
+    </div>
+    <div class="settings-panel" id="settings-panel" hidden>
+      <div class="settings-heading"><span>WEERGAVE</span><button id="settings-close" type="button" aria-label="Instellingen sluiten">×</button></div>
+      <div class="settings-grid">
+      <div>
+      <div class="effects-heading">THEMA EN STIJL</div>
+      <label for="theme">KLEURTHEMA</label>
+      <select id="theme" disabled>
+        <option value="mono">Mono · zwart / wit</option>
+        <option value="amber">Amber · warm</option>
+        <option value="ice">Ice · koelblauw</option>
+        <option value="mint">Mint · zachtgroen</option>
+        <option value="slate">Slate · staalgrijs</option>
+        <option value="champagne">Champagne · zandgoud</option>
+        <option value="rose">Rose · zachtroze</option>
+        <option value="amethyst">Amethyst · paarsgrijs</option>
+      </select>
+      <label for="shape">STIJL</label>
+      <select id="shape" disabled>
+        <option value="minimal">Minimal · afgerond</option>
+        <option value="outline">Outline · strak</option>
+        <option value="pill">Pill · zacht</option>
+        <option value="glass">Glass · gelaagd</option>
+        <option value="rail">Rail · accentlijn</option>
+      </select>
+      </div>
+      <div>
+      <div class="effects-heading">EFFECTEN</div>
+      <label for="first-threshold">EFFECT 1 BOVEN WPM</label>
+      <input id="first-threshold" type="number" min="0" max="299" step="1" disabled>
+      <label for="first-effect">EFFECT 1</label>
+      <select id="first-effect" disabled>
+        <option value="off">Uit</option><option value="fire">Vuur</option><option value="lightning">Bliksem</option><option value="neon">Neon</option><option value="ice">IJs</option>
+      </select>
+      <label for="first-color">KLEUR EFFECT 1</label>
+      <input id="first-color" type="color" disabled>
+      <label for="second-threshold">EFFECT 2 BOVEN WPM</label>
+      <input id="second-threshold" type="number" min="1" max="300" step="1" disabled>
+      <label for="second-effect">EFFECT 2</label>
+      <select id="second-effect" disabled>
+        <option value="off">Uit</option><option value="fire">Vuur</option><option value="lightning">Bliksem</option><option value="neon">Neon</option><option value="ice">IJs</option>
+      </select>
+      <label for="second-color">KLEUR EFFECT 2</label>
+      <input id="second-color" type="color" disabled>
+      <label for="effect-intensity">INTENSITEIT</label>
+      <select id="effect-intensity" disabled>
+        <option value="low">Subtiel</option><option value="normal">Normaal</option><option value="high">Fel</option>
+      </select>
+      </div>
+      </div>
+      <p id="preferences-message" role="status">VERBINDEN...</p>
+    </div>
+    <div class="widget" id="widget">
+      <span class="status-dot" id="status-dot" aria-hidden="true"></span>
+      <span class="value" id="wpm">0</span>
+      <span class="unit">WPM</span>
+      <span class="sr-only" id="status" role="status">Verbinden</span>
+    </div>
+  </aside>
+</body>
+</html>
