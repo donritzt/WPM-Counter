@@ -89,6 +89,7 @@ if (document.body.classList.contains('overlay-page') && !window.overlayWindow) {
   settingsToggle.setAttribute('aria-expanded', 'true');
 }
 let socket;
+let lastMessageAt = Date.now();
 let paused = false;
 let hasConnected = false;
 let reloading = false;
@@ -273,6 +274,7 @@ function connect() {
   socket = new WebSocket(`ws://${location.host}`);
 
   socket.addEventListener('open', () => {
+    lastMessageAt = Date.now();
     if (hasConnected) {
       reloadPage();
       return;
@@ -290,6 +292,7 @@ function connect() {
   });
 
   socket.addEventListener('message', (event) => {
+    lastMessageAt = Date.now();
     let data;
     try {
       data = JSON.parse(event.data);
@@ -387,6 +390,13 @@ function connect() {
 
   socket.addEventListener('error', () => socket.close());
 }
+
+setInterval(() => {
+  if (socket && socket.readyState === WebSocket.OPEN && Date.now() - lastMessageAt > 5000) {
+    console.error('Geen gegevens ontvangen; verbinding wordt opnieuw opgebouwd.');
+    socket.close();
+  }
+}, 1000);
 
 async function reloadPage() {
   if (reloading) return;

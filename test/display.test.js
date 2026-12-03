@@ -34,11 +34,15 @@ test('vervangt vuur door bliksem boven 100 zichtbare WPM', () => {
     documentElement: { dataset: {} },
   };
   let socket;
+  let watchdog;
+  let now = 0;
+  class Clock extends Date { static now() { return now; } }
   class MockSocket {
     static OPEN = 1;
-    constructor() { this.listeners = {}; socket = this; }
+    constructor() { this.listeners = {}; this.readyState = 1; socket = this; }
     addEventListener(name, callback) { this.listeners[name] = callback; }
     send() {}
+    close() { this.closed = true; }
   }
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8'), {
     document,
@@ -46,6 +50,8 @@ test('vervangt vuur door bliksem boven 100 zichtbare WPM', () => {
     location: { host: 'localhost:3000' },
     localStorage: { getItem: () => null, setItem() {} },
     WebSocket: MockSocket,
+    Date: Clock,
+    setInterval: (callback) => { watchdog = callback; },
     setTimeout: () => 1,
     clearTimeout() {},
     console,
@@ -55,6 +61,14 @@ test('vervangt vuur door bliksem boven 100 zichtbare WPM', () => {
   const message = (displayWpm) => socket.listeners.message({
     data: JSON.stringify({ wpm: 90, displayWpm, active: true }),
   });
+  now = 5001;
+  watchdog();
+  assert.equal(socket.closed, true);
+  socket.closed = false;
+  message(80);
+  now = 10000;
+  watchdog();
+  assert.equal(socket.closed, false);
   message(80);
   assert.equal(value.textContent, 80);
   assert.equal(widget.classList.contains('on-fire'), false);
@@ -149,7 +163,7 @@ test('tekent uurgemiddelden zonder lijnen over ontbrekende uren', () => {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8'), {
     document, window: {}, location: { host: 'localhost:3000' },
     localStorage: { getItem: () => null }, WebSocket: MockSocket,
-    setTimeout: () => 1, clearTimeout() {}, console,
+    setTimeout: () => 1, setInterval() {}, clearTimeout() {}, console,
   });
   const message = (values) => socket.listeners.message({
     data: JSON.stringify({

@@ -13,6 +13,7 @@ test('gebruikt één versleepbaar venster en herstelt het bij een verdwenen sche
     { id: 2, bounds: { x: 1920, y: 0, width: 1920, height: 1080 }, workArea: { x: 1920, y: 0, width: 1920, height: 1080 } },
   ];
   const screen = new EventEmitter();
+  const powerMonitor = new EventEmitter();
   screen.getAllDisplays = () => displays;
   screen.getPrimaryDisplay = () => displays[0];
   screen.screenToDipPoint = ({ x, y }) => ({ x: x / 2, y: y / 2 });
@@ -29,13 +30,26 @@ test('gebruikt één versleepbaar venster en herstelt het bij een verdwenen sche
   const created = [];
   const sent = [];
   let serverOptions;
+  let hookRestarts = 0;
+  let menu;
+  let tray;
+  let quitCount = 0;
+  app.quit = () => { quitCount++; };
+
+  class Tray extends EventEmitter {
+    constructor(icon) { super(); this.icon = icon; tray = this; }
+    setToolTip(text) { this.tooltip = text; }
+    setContextMenu(items) { menu = items; }
+  }
 
   class BrowserWindow {
     constructor(options) {
       this.options = options;
       this.visible = true;
       this.bounds = { x: options.x, y: options.y, width: options.width, height: options.height };
-      this.webContents = { on() {}, send: (channel, state) => sent.push({ channel, state }) };
+      this.webContents = new EventEmitter();
+      this.webContents.send = (channel, state) => sent.push({ channel, state });
+      this.webContents.reload = () => { this.reloaded = true; };
       created.push(this);
     }
     setAlwaysOnTop() {}
@@ -48,17 +62,19 @@ test('gebruikt één versleepbaar venster en herstelt het bij een verdwenen sche
     getBounds() { return { ...this.bounds }; }
     setBounds(bounds) { this.bounds = { ...bounds }; }
     destroy() { this.destroyed = true; }
+    isDestroyed() { return Boolean(this.destroyed); }
   }
 
   const opened = [];
-  const electron = { app, BrowserWindow, screen, ipcMain, dialog: { showErrorBox() {} },
+  const electron = { app, BrowserWindow, screen, ipcMain, powerMonitor, Tray,
+    Menu: { buildFromTemplate: (items) => items }, dialog: { showErrorBox() {} },
     shell: { openExternal: async (url) => { opened.push(url); } } };
   const source = fs.readFileSync(path.join(__dirname, '..', 'desktop.js'), 'utf8');
   vm.runInNewContext(source, {
     require(name) {
       if (name === 'electron') return electron;
       if (name === './updates') return { createUpdates() { return {}; } };
-      if (name === './server') return { startServer: async (options) => { serverOptions = options; return { shutdown() {} }; } };
+      if (name === './server') return { startServer: async (options) => { serverOptions = options; return { shutdown() {}, restartHook() { hookRestarts++; } }; } };
       return require(name);
     },
     __dirname: path.join(__dirname, '..'),
@@ -68,6 +84,21 @@ test('gebruikt één versleepbaar venster en herstelt het bij een verdwenen sche
   await new Promise((resolve) => setImmediate(resolve));
 
   assert.equal(created.length, 1);
+  assert.equal(tray.tooltip, 'WPM Counter');
+  assert.equal(tray.icon, path.join(__dirname, '..', 'public', 'wpm.ico'));
+  menu[0].click();
+  assert.equal(created[0].visible, false);
+  tray.emit('double-click');
+  assert.equal(created[0].visible, true);
+  menu[1].click();
+  assert.deepEqual(opened, ['http://localhost:3000/']);
+  opened.length = 0;
+  menu[3].click();
+  assert.equal(quitCount, 1);
+  powerMonitor.emit('resume');
+  assert.equal(hookRestarts, 1);
+  created[0].webContents.emit('render-process-gone', {}, { reason: 'crashed' });
+  assert.equal(created[0].reloaded, true);
   assert.equal(created[0].options.movable, true);
   assert.equal(created[0].options.hasShadow, false);
   assert.equal(created[0].options.icon, path.join(__dirname, '..', 'public', 'wpm.ico'));

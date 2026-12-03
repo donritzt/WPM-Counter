@@ -66,6 +66,26 @@ function nextSnapshot(socket, predicate) {
   });
 }
 
+test('herstelt de hook na slaapstand zonder dubbele listeners', async (t) => {
+  const hook = new EventEmitter();
+  let starts = 0;
+  let stops = 0;
+  hook.start = () => { starts++; };
+  hook.stop = () => { stops++; };
+  const server = await startServer({ port: 0, hook });
+  t.after(() => server.shutdown());
+  server.restartHook();
+  assert.equal(starts, 2);
+  assert.equal(stops, 1);
+  assert.equal(hook.listenerCount('keydown'), 1);
+  const client = connect(server.port, 'localhost');
+  t.after(() => client.socket.terminate());
+  await client.next('preferences');
+  const snapshot = nextSnapshot(client.socket, (value) => value.keystrokesInWindow === 1);
+  hook.emit('keydown', { keycode: UiohookKey.A });
+  assert.equal((await snapshot).keystrokesInWindow, 1);
+});
+
 test('serveert het WPM-logo voor de pagina en het browsertabblad', async (t) => {
   const hook = new EventEmitter();
   hook.start = () => {};

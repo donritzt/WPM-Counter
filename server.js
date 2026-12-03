@@ -433,11 +433,21 @@ async function startServer({
       const actualPort = server.address().port;
       console.log(`WPM-widget beschikbaar op http://localhost:${actualPort}`);
       const interval = setInterval(broadcastMeasurement, 100);
-      resolve({ port: actualPort, shutdown: () => {
+      let hookRunning = true;
+      resolve({ port: actualPort, restartHook: () => {
+        if (hookRunning) {
+          hook.stop();
+          hookRunning = false;
+        }
+        oneDown = false;
+        arrowsDown.clear();
+        hook.start();
+        hookRunning = true;
+      }, shutdown: () => {
         clearInterval(interval);
         clearTimeout(reloadTimer);
         frontendWatcher?.close();
-        hook.stop();
+        if (hookRunning) hook.stop();
         removeHookListeners();
         for (const client of sockets.clients) client.terminate();
         sockets.close();

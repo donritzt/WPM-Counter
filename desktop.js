@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, dialog, ipcMain, screen, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, screen, shell, Tray } = require('electron');
 const path = require('node:path');
 const { startServer } = require('./server');
 const { createUpdates } = require('./updates');
@@ -20,6 +20,8 @@ const CONTROLS_HEIGHT = 33;
 let overlay;
 let defaultBounds;
 let stopServer;
+let restartHook;
+let tray;
 let widgetPress;
 let lastDock;
 let hoverState;
@@ -66,6 +68,10 @@ function syncDisplays() {
       console.error(`Overlay kon niet laden (${code}): ${description}`);
     });
     overlay.webContents.on('did-finish-load', () => { hoverState = undefined; });
+    overlay.webContents.on('render-process-gone', (_event, details) => {
+      console.error('Overlayproces gestopt:', details.reason);
+      if (!overlay.isDestroyed()) overlay.webContents.reload();
+    });
     overlay.loadURL('http://localhost:3000/overlay').catch((error) => {
       console.error('Overlay kon niet laden:', error.message);
     });
@@ -188,9 +194,27 @@ function onMouseUp(event) {
   if (!start || event.button !== 1 || event.altKey || event.shiftKey || event.metaKey) return;
   const end = widgetPoint(event);
   if (!end || Math.abs(end.x - start.x) > CLICK_TOLERANCE || Math.abs(end.y - start.y) > CLICK_TOLERANCE) return;
+  openDashboard();
+}
+
+function openDashboard() {
   shell.openExternal('http://localhost:3000/').catch((error) => {
     console.error('De WPM-pagina kon niet worden geopend:', error.message);
     dialog.showErrorBox('WPM-pagina kon niet worden geopend', error.message);
+  });
+}
+
+function createTray() {
+  tray = new Tray(path.join(__dirname, 'public', 'wpm.ico'));
+  tray.setToolTip('WPM Counter');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Widget tonen / verbergen', click: toggleOverlayVisibility },
+    { label: 'Dashboard openen', click: openDashboard },
+    { type: 'separator' },
+    { label: 'Afsluiten', click: () => app.quit() },
+  ]));
+  tray.on('double-click', () => {
+    if (overlay && !overlay.isVisible()) overlay.showInactive();
   });
 }
 
@@ -249,7 +273,17 @@ app.whenReady().then(async () => {
       onMouseMove,
     });
     stopServer = server.shutdown;
+    restartHook = server.restartHook;
     syncDisplays();
+    createTray();
+    powerMonitor.on('resume', () => {
+      try {
+        restartHook();
+      } catch (error) {
+        console.error('Toetsenregistratie herstellen mislukt:', error.message);
+        dialog.showErrorBox('WPM Counter', `Toetsenregistratie herstellen mislukt. Herstart de app.\n${error.message}`);
+      }
+    });
     screen.on('display-added', syncDisplays);
     screen.on('display-removed', syncDisplays);
     screen.on('display-metrics-changed', syncDisplays);

@@ -1,6 +1,6 @@
 {
   "name": "wpm-overlay",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Privacyvriendelijke lokale widget voor live typsnelheid.",
   "main": "desktop.js",

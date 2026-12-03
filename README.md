@@ -10,6 +10,7 @@ Een lichtgewicht, privacyvriendelijke typsnelheidsmeter voor Windows. Een transp
 - **Effecten**: instelbaar vuur, bliksem, neon of ijs bij twee WPM-drempels, met kleur en intensiteit.
 - **Thema's en stijlen**: acht kleurthema's en vijf stijlen.
 - **Dashboard** met grafiek en tabel van het uurgemiddelde (laatste 24 uur).
+- **Systeemvak**: via het WPM-pictogram bij de verborgen pictogrammen kun je de widget tonen, het dashboard openen of de app afsluiten.
 - **Privacy-first**: alleen tijdstempels in het werkgeheugen, nooit de toetsen zelf.
 
 ## Downloaden en installeren
@@ -46,6 +47,7 @@ Blokkeert PowerShell `npm.ps1`? Gebruik `npm.cmd install` en `npm.cmd start`. St
 | Tandwiel | Thema, stijl en effecten |
 
 Sneltoetsen worden niet geblokkeerd en kunnen ook in het actieve programma een actie uitvoeren.
+Dubbelklik op het systeemvakpictogram om een verborgen widget weer te tonen. Rechtsklik voor het menu. Windows bepaalt of het pictogram direct zichtbaar is of achter het pijltje staat.
 
 ## Meting
 
